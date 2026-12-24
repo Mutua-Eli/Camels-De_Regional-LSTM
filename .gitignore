@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Secrets and local settings
+.env
+.cdsapirc
+.streamlit/secrets.toml
+
+# System and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.Rhistory
+.RData
+.Rproj.user/
+
+# Data and trained models are not stored in git (see data/README.md)
+/data/*
+!/data/README.md
+*.keras
+*.h5
