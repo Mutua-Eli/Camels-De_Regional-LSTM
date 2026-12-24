@@ -10,8 +10,14 @@ None of these files is in git. Put them here, or set `CAMELS_LSTM_DATA` to their
 | `Testing_…_INPUT.csv`, `Testing_…_TARGET.csv` | the same for the test period |
 | `CAMELS_DE_simulation_benchmark.csv` | published benchmark scores (`gauge_id, NSE_lstm, NSE_hbv`) |
 | `Ungauged_Catchments.xlsx` | sheets `Precipitation` and `Temperature`: `Date` and one column per catchment, in mm/day and °C |
-| `LSTM128_P_T.keras` (here or in `results/`) | trained network, written by notebook 01 |
+| `LSTM128_P_T.keras` (optional, here or in `results/`) | your own trained network; without it, the one in `models/` is used |
 
-The first seven come from the CAMELS-DE dataset ([Zenodo](https://doi.org/10.5281/zenodo.13837553)) after a preparation step that is not part of this repository. The means and standard deviations it used are in `src/camels_lstm/config.py`.
+The first six are written by the preparation script, which takes two to three minutes and needs about 1.3 GB of disk space:
+
+```bash
+python scripts/prepare_data.py CAMELS_Input_Catchments.xlsx data/
+```
+
+The workbook has the sheets `Discharge`, `Precipitation` and `Temperature`, each with a date column and one column per catchment (mm/day, mm/day, °C). The series come from the CAMELS-DE dataset ([Zenodo](https://doi.org/10.5281/zenodo.13837553)). Notebook 01 also needs its 64- and 96-unit networks in `results/`, or `RETRAIN_MODELS = True`.
 
 `python scripts/make_synthetic_data.py some_folder` writes small synthetic files with the same layout, for testing only.
