@@ -44,6 +44,20 @@ The network never saw data from these catchments. Over all ten, the median NSE a
 
 All scores are in [results/ungauged_scores.csv](results/ungauged_scores.csv).
 
+### The June 2013 floods
+
+In 348 of the 489 test catchments with complete flood records, the highest flow of 2013 fell between 25 May and 20 June. The figure shows the six with the best test scores among those where the flood ranks in the ten highest daily flows on record:
+
+![Observed and predicted streamflow in 2013 for six high-scoring flood catchments](docs/figures/flood_2013_test_catchments.png)
+
+The model times the flood well: the predicted peak falls within one day of the observed one in all six, and in 85 % of the 348. Its size is the weakness. In five of the six it is only 53–68 % of the observed one; in DE110060 it is 50 % too high. These are the best cases: over all 348 catchments the median is 58 %, and the median NSE for 2013 in all 489 is 0.57.
+
+The same year in six of the ungauged catchments, with both benchmarks:
+
+![Observed and predicted streamflow in 2013 for six ungauged catchments, with both benchmarks](docs/figures/flood_2013_ungauged.png)
+
+At DE213450 all three models miss most of the flood peak of 75 mm/day: this model reaches 24, HBV 36 and the LSTM benchmark 42. Scores for each test catchment are in [results/flood_2013_scores.csv](results/flood_2013_scores.csv).
+
 ### Limitations and recommendations
 
 The model is useful in most catchments but stays below both benchmarks, and it performs poorly in a few, which lowers the mean. Likely reasons, and priorities for further work:
@@ -66,10 +80,11 @@ pytest
 python scripts/smoke_test_notebooks.py    # runs both notebooks on synthetic data, about 1 minute
 ```
 
-Compare the ungauged predictions with observations, using the data in the repository:
+Repeat the ungauged scores and the 2013 flood figures, using the data in the repository:
 
 ```bash
 python scripts/evaluate_ungauged.py
+python scripts/plot_flood_2013.py       # hydrographs of the 2013 floods
 ```
 
 To run the notebooks on real data, put the files listed in [data/README.md](data/README.md) in `data/`, or point `CAMELS_LSTM_DATA` to their folder, then open the notebooks:
@@ -146,7 +161,7 @@ NSE, Kling-Gupta efficiency (KGE, 2012 version) and percent bias (PBIAS) are cal
 ├── src/camels_lstm/     settings, sequences, network, metrics
 ├── scripts/             data checks and preparation, ungauged evaluation, notebook smoke test
 ├── models/              trained weights, 128 units
-├── results/             scores, lag correlations and the ungauged streamflow series
+├── results/             scores, lag correlations, 2013 floods and the ungauged streamflow series
 ├── tests/
 ├── data/README.md       files the notebooks expect
 └── docs/figures/

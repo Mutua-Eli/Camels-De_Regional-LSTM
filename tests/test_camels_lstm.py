@@ -173,3 +173,28 @@ def test_data_checks_find_the_lag_and_the_wettest_day():
     correlations = check_data.lag_correlations(series).query("variable == 'P'").set_index("lag_days")
     assert correlations["mean_correlation"].idxmax() == 3
     assert correlations["mean_correlation"][3] == pytest.approx(1)
+
+
+def test_flood_catchments_are_the_best_scores_among_rare_floods():
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    import plot_flood_2013
+
+    table = pd.read_csv(root / "results" / "flood_2013_scores.csv", index_col="gauge_id")
+    chosen = plot_flood_2013.select(table)
+    series = pd.read_csv(root / "results" / "flood_2013_streamflow.csv")
+    assert len(chosen) == 6 and chosen == list(series["gauge_id"].unique())
+    for gauge, d in series.groupby("gauge_id"):
+        assert len(d) == 365
+        assert nse(d["observed"], d["predicted"]) == pytest.approx(table["NSE_2013"][gauge], abs=1e-3)
+
+    dates = pd.date_range("2012-01-01", "2013-12-31")
+    flow = pd.DataFrame({"a": 1.0, "b": 1.0}, index=dates)
+    flow.loc["2013-06-02", "a"] = 9.0
+    flow.loc["2013-02-01", "b"] = 9.0
+    scores = plot_flood_2013.flood_table(flow, flow.loc["2013"] * 0.5, pd.Series({"a": 0.6, "b": 0.9}))
+    assert scores.loc["a", ["observed_peak", "predicted_peak", "rank_on_record"]].tolist() == [9.0, 4.5, 1]
+    assert plot_flood_2013.select(scores) == ["a"]
