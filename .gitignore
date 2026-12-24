@@ -24,8 +24,9 @@ Thumbs.db
 .RData
 .Rproj.user/
 
-# Data and trained models are not stored in git (see data/README.md)
+# Input data and new training runs are not stored in git (see data/README.md)
 /data/*
 !/data/README.md
 *.keras
+!/models/LSTM128_P_T.keras
 *.h5

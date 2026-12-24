@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .config import FEATURE_COLS, WINDOW, unstandardize
+from .config import FEATURE_COLS, MODELS_DIR, WINDOW, unstandardize
 from .data import make_windows, valid_samples
 
 
@@ -26,7 +26,10 @@ def build_model(hidden_units: int, window: int = WINDOW, n_features: int = len(F
 
 
 def load_trained_model(folder: Path, name: str = "LSTM128_P_T.keras"):
-    """Load ``name``, or the ``config.json`` + ``model.weights.h5`` pair it unzips to."""
+    """Load ``name`` from ``folder``, else the weights shipped in ``models/``.
+
+    ``folder`` may also hold the ``config.json`` + ``model.weights.h5`` pair the file unzips to.
+    """
     import tensorflow as tf
 
     folder = Path(folder)
@@ -38,6 +41,8 @@ def load_trained_model(folder: Path, name: str = "LSTM128_P_T.keras"):
         model = tf.keras.models.model_from_json(config.read_text())
         model.load_weights(weights)
         return model
+    if (MODELS_DIR / name).exists():
+        return tf.keras.models.load_model(MODELS_DIR / name, compile=False)
     raise FileNotFoundError(f"no {name} and no config.json + model.weights.h5 in {folder}")
 
 
