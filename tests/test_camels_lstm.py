@@ -115,6 +115,17 @@ def test_shipped_ungauged_data_match_the_streamflow_series():
         assert not book[sheet].isna().any(axis=None)
 
 
+def test_ungauged_catchments_cover_five_regimes_and_are_not_in_the_test_set():
+    from pathlib import Path
+
+    results = Path(__file__).parents[1] / "results"
+    held_out = pd.read_csv(results / "ungauged_scores.csv")
+    assert (held_out["regime"].value_counts() == 2).all() and held_out["regime"].nunique() == 5
+    tested = pd.read_csv(results / "test_scores.csv")
+    names = tested.iloc[:, 0].astype(str).str.split("_").str[-1]
+    assert len(names) == 492 and not set(names) & set(held_out["gauge_id"])
+
+
 def test_preparation_standardises_with_the_training_period(tmp_path):
     import sys
     from pathlib import Path
@@ -142,3 +153,23 @@ def test_preparation_standardises_with_the_training_period(tmp_path):
         ["mean", lambda c: c.std(ddof=0)]
     )
     np.testing.assert_allclose(stats, [[0, 0, 0], [1, 1, 1]], atol=1e-5)
+
+
+def test_data_checks_find_the_lag_and_the_wettest_day():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+    import check_data
+
+    dates = pd.date_range("1951-01-01", "1953-12-31", name="Date")
+    rain = pd.DataFrame(np.random.default_rng(2).gamma(1, 1, (len(dates), 2)), dates, ["x_A", "x_B"])
+    rain.iloc[100, 1] = 99.0
+    flow = rain.shift(3)
+    series = {"P": rain, "T": rain, "Q": flow}
+    assert check_data.completeness(series).round(4).tolist() == [round(1 - 3 / len(dates), 4)] * 2
+    top = check_data.largest_rainfall(series, 1).iloc[0]
+    assert (top["gauge"], top["P"]) == ("B", 99.0)
+    correlations = check_data.lag_correlations(series).query("variable == 'P'").set_index("lag_days")
+    assert correlations["mean_correlation"].idxmax() == 3
+    assert correlations["mean_correlation"][3] == pytest.approx(1)
