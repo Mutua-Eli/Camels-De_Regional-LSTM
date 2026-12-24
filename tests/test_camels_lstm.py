@@ -90,4 +90,43 @@ def test_model_saves_loads_and_marks_gaps(tmp_path):
     assert q.shape == (7,)
     assert np.isnan(q[0]) and np.isfinite(q[1:]).all()
     with pytest.raises(FileNotFoundError):
-        load_trained_model(tmp_path / "nowhere")
+        load_trained_model(tmp_path, "unknown.keras")
+
+
+def test_shipped_weights_load_and_predict(tmp_path):
+    from camels_lstm.model import load_trained_model, predict_discharge
+
+    model = load_trained_model(tmp_path)  # an empty folder: falls back to models/
+    assert model.input_shape == (None, 365, 2)
+    assert model.count_params() == 67201
+    wet, dry = (np.tile(np.array([[standardize(p, "P"), standardize(8.0, "T")]]), (366, 1)) for p in (6, 0))
+    assert predict_discharge(model, wet)[0] > predict_discharge(model, dry)[0] + 0.5
+
+
+def test_preparation_standardises_with_the_training_period(tmp_path):
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+    import prepare_data
+
+    dates = pd.date_range("1990-01-01", "2006-12-31", name="Date")
+    rng = np.random.default_rng(1)
+    book = tmp_path / "book.xlsx"
+    with pd.ExcelWriter(book) as writer:
+        for sheet in ("Discharge", "Precipitation", "Temperature"):
+            table = pd.DataFrame(rng.gamma(2, 1, (len(dates), 2)), dates, ["g_1", "g_2"])
+            if sheet == "Discharge":
+                table.iloc[3, 1] = np.nan
+            table.to_excel(writer, sheet_name=sheet)
+    prepare_data.main(book, tmp_path)
+    inputs, target = (
+        pd.read_csv(tmp_path / f"Training_Features_Standardized_{k}.csv") for k in ("INPUT", "TARGET")
+    )
+    assert len(inputs) == len(target) == 2 * 730
+    used = target["Q"].notna()
+    assert used.sum() == 2 * 730 - 1
+    stats = pd.concat([inputs[["P", "T"]], target[["Q"]]], axis=1)[used].agg(
+        ["mean", lambda c: c.std(ddof=0)]
+    )
+    np.testing.assert_allclose(stats, [[0, 0, 0], [1, 1, 1]], atol=1e-5)
