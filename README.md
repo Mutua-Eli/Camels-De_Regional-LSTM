@@ -1,6 +1,6 @@
 # Regional LSTM for Streamflow Prediction in Germany
 
-[![CI](https://github.com/Eli-M-tech/RNN/actions/workflows/ci.yml/badge.svg)](https://github.com/Eli-M-tech/RNN/actions/workflows/ci.yml)
+[![CI](https://github.com/Eli-M-tech/Camels-De_Regional-LSTM/actions/workflows/ci.yml/badge.svg)](https://github.com/Eli-M-tech/Camels-De_Regional-LSTM/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 
@@ -49,8 +49,8 @@ The model is useful in most catchments but stays below both benchmarks, and it p
 ## Quick start
 
 ```bash
-git clone https://github.com/Eli-M-tech/RNN.git
-cd RNN
+git clone https://github.com/Eli-M-tech/Camels-De_Regional-LSTM.git
+cd Camels-De_Regional-LSTM
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -e ".[dev]"
 pytest
