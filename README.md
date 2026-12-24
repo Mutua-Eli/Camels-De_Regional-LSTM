@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 
-Many rivers have no discharge records, so their flow must be estimated from weather data and from what is learned in other catchments. This project trains a single LSTM network on daily rainfall and temperature from German catchments in the CAMELS-DE dataset, evaluates it on 492 catchments, and predicts 10 more catchments that were left out of training.
+Conventional rainfall–runoff models are calibrated one river basin at a time, which limits their use where discharge is not measured. This project trains a single regional LSTM network that predicts next-day discharge (mm/day) from the previous 365 days of precipitation and temperature. It is tested on 492 German catchments from CAMELS-DE and on 10 more that were left out of training to represent ungauged basins.
 
 ![Observed and predicted streamflow in 2013 for ten catchments left out of training](docs/figures/ungauged_observed_vs_predicted.png)
 
@@ -14,38 +14,46 @@ Many rivers have no discharge records, so their flow must be estimated from weat
 
 Nash-Sutcliffe efficiency (NSE; 1 is perfect). This model is scored on 2007–2020; the published CAMELS-DE benchmark scores cover 2000–2020:
 
-| Model | Median | 25 %–75 % | Mean |
-|---|---|---|---|
-| This model: rainfall and temperature, 128 units | 0.60 | 0.48–0.67 | 0.36 |
-| HBV, benchmark | 0.75 | 0.66–0.81 | 0.71 |
-| LSTM, benchmark | 0.86 | 0.81–0.90 | 0.83 |
+| Model | Median | 25 %–75 % | Mean | Worst | Best |
+|---|---|---|---|---|---|
+| This model: precipitation and temperature, 128 units | 0.60 | 0.48–0.67 | 0.36 | −14.69 | 0.83 |
+| LSTM, benchmark | 0.86 | 0.81–0.90 | 0.83 | −0.27 | 0.96 |
+| HBV, benchmark | 0.75 | 0.66–0.81 | 0.71 | −0.45 | 0.92 |
+
+![Distribution of NSE over 492 catchments for this model and both benchmarks](docs/figures/nse_vs_benchmarks.png)
 
 Rerunning the weights in `models/` on all 492 catchments gives the same summary as the original notebook (median 0.599). Scores for each catchment are in [results/test_scores.csv](results/test_scores.csv).
 
-### Ten ungauged catchments
+### Ten ungauged catchments, two per hydrological regime
 
-The network never saw data from these catchments. Median scores against observed flow, 2007–2020:
+The network never saw data from these catchments. Over all ten, the median NSE against observed flow in 2007–2020 is 0.54, against 0.82 for the LSTM benchmark and 0.75 for HBV on the same days.
 
-| Model | Median NSE | Range |
+![Mean NSE and KGE by hydrological regime](docs/figures/ungauged_scores_by_regime.png)
+
+| Regime | Catchments | NSE of this model |
 |---|---|---|
-| This model | 0.54 | 0.19–0.86 |
-| HBV, benchmark | 0.75 | 0.42–0.86 |
-| LSTM, benchmark | 0.82 | 0.68–0.94 |
+| Alpine snow/melt dominated | DE213450, DE210720 | 0.59, 0.32 |
+| Pluvial / mixed alpine | DE213560, DE110570 | 0.55, 0.86 |
+| Pluvial lowland | DEA11090, DE214090 | 0.53, 0.72 |
+| Groundwater dominated | DE411220, DE810570 | 0.19, 0.42 |
+| Flashy upland | DEA10160, DEA10630 | 0.61, 0.52 |
 
 - **Volumes are too low.** The median bias is −28 %, and large flood peaks are strongly underestimated.
-- **Slow catchments are hard.** In DE411220 and DE810570 the observed flow changes slowly, but the model responds sharply to each rainfall.
+- **Groundwater-dominated catchments are hardest.** Their observed flow changes slowly, but the model responds sharply to each rainfall.
 - **The comparison favours the benchmarks.** Both used flow records from these ten catchments: HBV was calibrated for each catchment, and the benchmark LSTM was trained on all catchments together.
 
-Scores for each catchment are in [results/ungauged_scores.csv](results/ungauged_scores.csv).
+All scores are in [results/ungauged_scores.csv](results/ungauged_scores.csv).
 
-### Limitations
+### Limitations and recommendations
 
-The model is useful in most catchments but stays below both benchmarks, and it performs poorly in a few (lowest NSE −14.7, which lowers the mean). Likely reasons, and priorities for further work:
+The model is useful in most catchments but stays below both benchmarks, and it performs poorly in a few, which lowers the mean. Likely reasons, and priorities for further work:
 
-- **Fewer inputs.** The benchmark LSTM also uses radiation, minimum and maximum temperature, the spatial variation of rainfall and static catchment attributes. Without attributes, this network cannot tell catchments apart and learns one average response.
-- **Loss function.** Plain mean squared error gives most weight to catchments with high flow. The benchmark uses a loss averaged by catchment.
-- **Forcing stops the day before.** Each prediction uses the previous 365 days but not the rainfall of the day itself.
-- **Little validation data per epoch.** Validation uses 100 batches (12,800 days) taken from a few randomly chosen catchments, so the comparison between 64, 96 and 128 units is noisy.
+- **Expand the inputs.** The benchmark LSTM also uses radiation, minimum and maximum temperature, the spatial variation of rainfall and static catchment attributes. Without attributes, this network cannot tell catchments apart and learns one average response.
+- **Standardise per catchment.** Global standardisation can hide the discharge variability of small or atypical catchments. Plain mean squared error also gives most weight to catchments with high flow; the benchmark averages its loss by catchment.
+- **Improve flood peaks.** Check that extreme events are fairly spread over the training and validation periods.
+- **Separate regulated rivers.** Score catchments with and without dams and reservoirs separately, because regulation is hard for any rainfall–runoff model.
+- **Use the rainfall of the day itself.** Each prediction uses the previous 365 days only.
+- **Validate on more data.** Validation uses 100 batches (12,800 days) from a few randomly chosen catchments per epoch, so the comparison between 64, 96 and 128 units is noisy. Training on a data set of this size is computationally demanding, which limits such experiments.
 
 ## Quick start
 
@@ -80,22 +88,65 @@ The notebooks keep the outputs of the original runs. Notebook 02 was rerun with 
 
 ## Methods
 
+### 1. Data selection
+
+CAMELS-DE has daily series for 1,582 catchments from 1951 to 2020. Catchments with at least 80 % of their discharge record were kept:
+
+| Hydrological regime | Dominant response | All | Kept | Share |
+|---|---|---|---|---|
+| Alpine snow/melt dominated | Snowmelt | 497 | 207 | 41.6 % |
+| Pluvial / mixed alpine | Rainfall and snow | 235 | 134 | 57.0 % |
+| Pluvial lowland | Rainfall | 415 | 66 | 15.9 % |
+| Groundwater dominated | Baseflow | 190 | 22 | 11.6 % |
+| Flashy upland | Rapid runoff | 245 | 73 | 29.8 % |
+| **Total** | | **1,582** | **502** | **31.7 %** |
+
+Regimes were assigned by location. The two catchments with the best records in each regime were set aside as ungauged, which leaves **492 for training, validation and testing**. The records of the ten are complete, except in the groundwater regime (95 % and 82 %).
+
+Outliers were kept, because the largest values are real floods: four of the five highest daily rainfalls fall on 12 August 2002, during the 2002 floods in Germany.
+
+### 2. Split and standardisation
+
+| Period | Years | Length |
+|---|---|---|
+| Training | 1951–1991 | 41 years |
+| Validation | 1992–2005 | 14 years |
+| Testing | 2006–2020 | 15 years |
+
+The first 365 days of each period only serve as input, so test scores start in 2007. Precipitation, temperature and discharge are standardised with the mean and standard deviation of the training period over all catchments.
+
+### 3. Input selection
+
+Discharge was correlated with earlier precipitation and temperature in each catchment, using the training period only, and averaged over the 492 catchments. The correlation with precipitation falls from 0.391 after one day to 0.125 after nine. With temperature it strengthens from −0.175 to −0.285 over 29 days, which points to a slow, seasonal influence and supports a long input window.
+
+![Mean correlation of discharge with earlier precipitation and temperature](docs/figures/lag_correlations.png)
+
+### 4. Network and training
+
 ```text
 365 days × (P, T), standardised  →  LSTM (64 / 96 / 128 units)  →  Dense(1)  →  Q on the next day (mm/day)
 ```
 
-Training uses 1951–1991, validation 1992–2005 and testing 2007–2020, with 2006 as the lead-in year. The training period was recovered from the stored scaling statistics; the validation years are inferred from the periods on either side.
+Windows are built for each catchment separately, so none crosses from one catchment to another. Training uses Adam with a learning rate of 0.001, mean squared error as the loss, mean absolute error as an extra metric, batches of 128 and up to 50 epochs of 1,000 batches. It stops after 5 epochs without improvement and restores the best weights.
 
-Adam with a learning rate of 0.001, mean squared error, batches of 128, up to 50 epochs of 1,000 batches, and early stopping after 5 epochs without improvement.
+| Hidden units | Lowest validation loss (MSE, standardised) |
+|---|---|
+| 64 | 0.0730 |
+| 96 | 0.1903 |
+| **128, selected** | **0.0285** |
+
+### 5. Evaluation
+
+NSE, Kling-Gupta efficiency (KGE, 2012 version) and percent bias (PBIAS) are calculated for each catchment in mm/day and compared with the published CAMELS-DE benchmarks: a regional LSTM and HBV, a conceptual model calibrated for each catchment.
 
 ## Repository structure
 
 ```text
 ├── notebooks/           training and prediction
 ├── src/camels_lstm/     settings, sequences, network, metrics
-├── scripts/             data preparation, ungauged evaluation, notebook smoke test
+├── scripts/             data checks and preparation, ungauged evaluation, notebook smoke test
 ├── models/              trained weights, 128 units
-├── results/             scores and the ungauged streamflow series
+├── results/             scores, lag correlations and the ungauged streamflow series
 ├── tests/
 ├── data/README.md       files the notebooks expect
 └── docs/figures/
@@ -103,9 +154,10 @@ Adam with a learning rate of 0.001, mean squared error, batches of 128, up to 50
 
 ## Data and trained weights
 
-The trained 128-unit network and all data for the ten ungauged catchments are in this repository, so notebook 02 runs as it is. The daily series of the 492 catchments are too large for git. With a workbook of those series, the input files are created by:
+The trained 128-unit network and all data for the ten ungauged catchments are in this repository, so notebook 02 runs as it is. The daily series of the 492 catchments are too large for git. With a workbook of those series, the checks are repeated and the input files created by:
 
 ```bash
+python scripts/check_data.py CAMELS_Input_Catchments.xlsx      # completeness, extremes, lag correlations
 python scripts/prepare_data.py CAMELS_Input_Catchments.xlsx data/
 ```
 
