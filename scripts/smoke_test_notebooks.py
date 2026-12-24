@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Settings shortened for the test, as (original text, replacement).
 QUICK = {
     "01_regional_lstm_training.ipynb": [
-        ("EPOCHS           = 50 ", "EPOCHS           = 1 "),
+        ("EPOCHS           = 50", "EPOCHS           = 1"),
         ("STEPS_PER_EPOCH  = 1000", "STEPS_PER_EPOCH  = 2"),
         ("VALIDATION_STEPS = 100", "VALIDATION_STEPS = 1"),
         ("RETRAIN_MODELS = False\n\n", "RETRAIN_MODELS = True\n\n"),
