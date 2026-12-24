@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "camels-lstm"
+version = "1.0.0"
+description = "Regional LSTM rainfall-runoff model for CAMELS-DE catchments"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Mutua Eli" }]
+dependencies = ["numpy>=1.26", "pandas>=2.1", "matplotlib>=3.9", "openpyxl>=3.1", "tensorflow>=2.16"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "nbclient>=0.10", "ipykernel>=6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
