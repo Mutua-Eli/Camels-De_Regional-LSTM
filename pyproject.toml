@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "camels-lstm"
 version = "1.0.0"
-description = "Regional LSTM rainfall-runoff model for CAMELS-DE catchments"
+description = "Regional LSTM for streamflow prediction in German catchments (CAMELS-DE)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

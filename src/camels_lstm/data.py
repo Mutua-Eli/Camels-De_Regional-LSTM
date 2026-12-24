@@ -1,4 +1,4 @@
-"""From daily tables to LSTM input sequences."""
+"""Convert daily tables into LSTM input sequences."""
 
 from __future__ import annotations
 
