@@ -1,6 +1,6 @@
 # Input files
 
-None of these files is in git. Put them here, or set `CAMELS_LSTM_DATA` to their folder.
+Only `Ungauged_Catchments.xlsx` is in git; the other files are too large. Put them here, or set `CAMELS_LSTM_DATA` to a folder that holds them all.
 
 | File | Contents |
 |---|---|

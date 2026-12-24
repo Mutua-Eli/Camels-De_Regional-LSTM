@@ -12,7 +12,7 @@ Many rivers have no discharge records, so their flow must be estimated from weat
 
 ### Test period, 492 catchments
 
-Nash-Sutcliffe efficiency (NSE; 1 is perfect) for 2007–2020, against the published CAMELS-DE benchmarks:
+Nash-Sutcliffe efficiency (NSE; 1 is perfect). This model is scored on 2007–2020; the published CAMELS-DE benchmark scores cover 2000–2020:
 
 | Model | Median | 25 %–75 % | Mean |
 |---|---|---|---|
@@ -28,13 +28,13 @@ The network never saw data from these catchments. Median scores against observed
 
 | Model | Median NSE | Range |
 |---|---|---|
-| This model | 0.55 | 0.20–0.86 |
+| This model | 0.54 | 0.19–0.86 |
 | HBV, benchmark | 0.75 | 0.42–0.86 |
 | LSTM, benchmark | 0.82 | 0.68–0.94 |
 
-- **Volumes are too low.** The median bias is −27 %, and large flood peaks are strongly underestimated.
+- **Volumes are too low.** The median bias is −28 %, and large flood peaks are strongly underestimated.
 - **Slow catchments are hard.** In DE411220 and DE810570 the observed flow changes slowly, but the model responds sharply to each rainfall.
-- **The comparison favours HBV.** It was calibrated for each catchment with its own flow records.
+- **The comparison favours the benchmarks.** Both used flow records from these ten catchments: HBV was calibrated for each catchment, and the benchmark LSTM was trained on all catchments together.
 
 Scores for each catchment are in [results/ungauged_scores.csv](results/ungauged_scores.csv).
 
@@ -42,7 +42,8 @@ Scores for each catchment are in [results/ungauged_scores.csv](results/ungauged_
 
 The model is useful in most catchments but stays below both benchmarks, and it performs poorly in a few (lowest NSE −14.7, which lowers the mean). Likely reasons, and priorities for further work:
 
-- **No catchment attributes.** The network cannot tell catchments apart, so it learns one average response.
+- **Fewer inputs.** The benchmark LSTM also uses radiation, minimum and maximum temperature, the spatial variation of rainfall and static catchment attributes. Without attributes, this network cannot tell catchments apart and learns one average response.
+- **Loss function.** Plain mean squared error gives most weight to catchments with high flow. The benchmark uses a loss averaged by catchment.
 - **Forcing stops the day before.** Each prediction uses the previous 365 days but not the rainfall of the day itself.
 - **Little validation data per epoch.** Validation uses 100 batches (12,800 days) taken from a few randomly chosen catchments, so the comparison between 64, 96 and 128 units is noisy.
 
@@ -75,7 +76,7 @@ jupyter lab notebooks/
 | `01_regional_lstm_training.ipynb` | Train or load 64, 96 and 128 units, choose by validation loss, evaluate and compare |
 | `02_ungauged_prediction.ipynb` | Apply the chosen network to 10 catchments and export the hydrographs |
 
-The notebooks keep the outputs of the original runs. Notebook 02 was run with slightly different rainfall and temperature scaling (mean and standard deviation 2.4686 and 4.9501 mm/day, 7.6704 and 7.4280 °C) from the training values now in `config.py`. In 30 randomly chosen test catchments this changes the NSE by 0.004 in the median and by at most 0.02.
+The notebooks keep the outputs of the original runs. Notebook 02 was rerun with the exact training statistics; the original run used slightly different ones, which changed the median NSE by less than 0.01.
 
 ## Methods
 
@@ -102,13 +103,13 @@ Adam with a learning rate of 0.001, mean squared error, batches of 128, up to 50
 
 ## Data and trained weights
 
-The trained 128-unit network and the ungauged series are in this repository. The daily series of the 492 catchments are too large for git. With a workbook of those series, the input files are created by:
+The trained 128-unit network and all data for the ten ungauged catchments are in this repository, so notebook 02 runs as it is. The daily series of the 492 catchments are too large for git. With a workbook of those series, the input files are created by:
 
 ```bash
 python scripts/prepare_data.py CAMELS_Input_Catchments.xlsx data/
 ```
 
-File names and formats are in [data/README.md](data/README.md). The streamflow series in `results/` come from CAMELS-DE ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), except the column `predicted`.
+File names and formats are in [data/README.md](data/README.md). The series in `results/` and `data/Ungauged_Catchments.xlsx` come from CAMELS-DE ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), except the column `predicted`.
 
 ## Reference
 
