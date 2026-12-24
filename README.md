@@ -20,6 +20,8 @@ Nash-Sutcliffe efficiency (NSE; 1 is perfect) for 2007–2020, against the publi
 | HBV, benchmark | 0.75 | 0.66–0.81 | 0.71 |
 | LSTM, benchmark | 0.86 | 0.81–0.90 | 0.83 |
 
+Rerunning the weights in `models/` on all 492 catchments gives the same summary as the original notebook (median 0.599). Scores for each catchment are in [results/test_scores.csv](results/test_scores.csv).
+
 ### Ten ungauged catchments
 
 The network never saw data from these catchments. Median scores against observed flow, 2007–2020:
@@ -73,7 +75,7 @@ jupyter lab notebooks/
 | `01_regional_lstm_training.ipynb` | Train or load 64, 96 and 128 units, choose by validation loss, evaluate and compare |
 | `02_ungauged_prediction.ipynb` | Apply the chosen network to 10 catchments and export the hydrographs |
 
-The notebooks keep the outputs of the original runs. Notebook 02 was run with slightly different rainfall and temperature scaling (mean and standard deviation 2.4686 and 4.9501 mm/day, 7.6704 and 7.4280 °C) from the training values now in `config.py`.
+The notebooks keep the outputs of the original runs. Notebook 02 was run with slightly different rainfall and temperature scaling (mean and standard deviation 2.4686 and 4.9501 mm/day, 7.6704 and 7.4280 °C) from the training values now in `config.py`. In 30 randomly chosen test catchments this changes the NSE by 0.004 in the median and by at most 0.02.
 
 ## Methods
 
