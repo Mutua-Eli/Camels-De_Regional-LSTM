@@ -27,6 +27,7 @@ Thumbs.db
 # Input data and new training runs are not stored in git (see data/README.md)
 /data/*
 !/data/README.md
+!/data/Ungauged_Catchments.xlsx
 *.keras
 !/models/LSTM128_P_T.keras
 *.h5

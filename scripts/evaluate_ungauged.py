@@ -1,11 +1,13 @@
 """Compare the predictions for the ten ungauged catchments with observed discharge.
 
 Reads results/ungauged_streamflow.csv.gz; writes results/ungauged_scores.csv and
-docs/figures/ungauged_observed_vs_predicted.png.
+docs/figures/ungauged_observed_vs_predicted.png. With --predictions, the predicted
+series is first replaced by the workbook that notebook 02 exports.
 """
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -19,6 +21,17 @@ from camels_lstm.metrics import kge, nse, pbias
 ROOT = Path(__file__).resolve().parents[1]
 START = "2007-01-01"  # same period as the 492-catchment test
 YEAR = "2013"
+
+
+def replace_predictions(series: pd.DataFrame, workbook: Path) -> pd.DataFrame:
+    """Swap in new predictions, matched by catchment and date."""
+    new = pd.read_excel(workbook, engine="calamine").melt("Date", None, "gauge_id", "predicted")
+    merged = series.drop(columns="predicted").merge(
+        new, on=["gauge_id", "Date"], how="left", validate="one_to_one"
+    )
+    if merged["predicted"].isna().any():
+        raise ValueError(f"{workbook} does not cover every catchment and day")
+    return merged[series.columns].round({"predicted": 4})
 
 
 def score(series: pd.DataFrame) -> pd.DataFrame:
@@ -57,8 +70,12 @@ def plot(series: pd.DataFrame, scores: pd.DataFrame, path: Path) -> None:
     plt.close(figure)
 
 
-def main() -> None:
-    series = pd.read_csv(ROOT / "results" / "ungauged_streamflow.csv.gz", parse_dates=["Date"])
+def main(predictions: Path | None = None) -> None:
+    path = ROOT / "results" / "ungauged_streamflow.csv.gz"
+    series = pd.read_csv(path, parse_dates=["Date"])
+    if predictions is not None:
+        series = replace_predictions(series, predictions)
+        series.to_csv(path, index=False, date_format="%Y-%m-%d")
     scores = score(series)
     scores.round(3).to_csv(ROOT / "results" / "ungauged_scores.csv", index=False)
     print(scores.round(2).to_string(index=False))
@@ -67,4 +84,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--predictions", type=Path)
+    main(parser.parse_args().predictions)

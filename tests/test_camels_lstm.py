@@ -103,6 +103,18 @@ def test_shipped_weights_load_and_predict(tmp_path):
     assert predict_discharge(model, wet)[0] > predict_discharge(model, dry)[0] + 0.5
 
 
+def test_shipped_ungauged_data_match_the_streamflow_series():
+    from pathlib import Path
+
+    root = Path(__file__).parents[1]
+    book = pd.read_excel(root / "data" / "Ungauged_Catchments.xlsx", sheet_name=None, engine="calamine")
+    series = pd.read_csv(root / "results" / "ungauged_streamflow.csv.gz")
+    for sheet in ("Precipitation", "Temperature"):
+        assert list(book[sheet].columns[1:]) == list(series["gauge_id"].unique())
+        assert len(book[sheet]) - 365 == series["Date"].nunique()
+        assert not book[sheet].isna().any(axis=None)
+
+
 def test_preparation_standardises_with_the_training_period(tmp_path):
     import sys
     from pathlib import Path
