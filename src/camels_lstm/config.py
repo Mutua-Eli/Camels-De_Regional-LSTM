@@ -10,13 +10,22 @@ TARGET_COL = "Q"  # discharge
 CATCHMENT_COL = "Catchment_ID"
 WINDOW = 365  # days of forcing before each prediction
 
-# Mean and standard deviation of the training set, used to (un)standardise the data.
+# First and last day of each period. Predictions start WINDOW days after the first day.
+PERIODS = {
+    "Training": ("1951-01-01", "1991-12-31"),
+    "Validation": ("1992-01-01", "2005-12-31"),
+    "Testing": ("2006-01-01", "2020-12-31"),
+}
+
+# Mean and standard deviation of the training period over the days with observed
+# discharge, used to (un)standardise the data. See scripts/prepare_data.py.
 STATS = {
-    "P": (2.4686, 4.9501),  # mm/day
-    "T": (7.6704, 7.4280),  # deg C
+    "P": (2.47663033, 4.95532841),  # mm/day
+    "T": (7.63262426, 7.42728406),  # deg C
     "Q": (1.10666492, 1.65701115),  # mm/day
 }
 
+MODELS_DIR = Path(__file__).resolve().parents[2] / "models"  # weights shipped with the repository
 COLAB_DIR = Path("/content/drive/MyDrive/LSTM_Notebook2")
 
 

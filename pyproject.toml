@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [{ name = "Mutua Eli" }]
-dependencies = ["numpy>=1.26", "pandas>=2.1", "matplotlib>=3.9", "openpyxl>=3.1", "tensorflow>=2.16"]
+dependencies = ["numpy>=1.26", "pandas>=2.1", "matplotlib>=3.9", "openpyxl>=3.1", "python-calamine>=0.3", "tensorflow>=2.16"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "nbclient>=0.10", "ipykernel>=6"]
