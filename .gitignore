@@ -31,3 +31,6 @@ Thumbs.db
 *.keras
 !/models/LSTM128_P_T.keras
 *.h5
+
+# Local tool settings
+.claude/
